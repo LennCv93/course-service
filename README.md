@@ -12,6 +12,7 @@ El servicio proporciona operaciones para crear y buscar cursos, con integración
 
 - ✅ **Crear Cursos**: Crear nuevos cursos con validación de campos requeridos
 - ✅ **Buscar Cursos**: Obtener cursos por ID
+- ✅ **Publicar Cursos**: Publicar cursos existentes
 - ✅ **Validaciones de Negocio**: Validaciones en el dominio (name, instructor, status requeridos)
 - ✅ **Clean Architecture**: Separación clara de responsabilidades (Domain, Application, Infrastructure)
 - ✅ **Base de Datos PostgreSQL**: Persistencia robusta y escalable
@@ -66,9 +67,10 @@ src/main/java/pe/tecsup/project/lms/course_service/
     │   │       └── ErrorResponse.java  # Respuesta de error
     │   └── dto/
     │       ├── request/
-    │       │   └── CourseRequest.java  # DTO para request
+    │       │   └── CourseRequest.java  # DTO para request (name, instructor, status, price)
     │       └── response/
-    │           └── CourseResponse.java # DTO para response
+    │           ├── CourseResponse.java # DTO para response (Crear, Buscar)
+    │           └── PublishResponse.java # DTO para response (Publicar)
     └── persistence/
         ├── entity/
         │   └── CourseEntity.java      # Entidad JPA (modelo de BD)
@@ -227,6 +229,23 @@ http://localhost:8080/api/courses
 **Posibles Errores:**
 - `500 Internal Server Error`: Error al buscar el curso
 
+### 3. Publicar Curso
+
+**POST** `/api/courses/{id}/publish`
+
+**Parámetros:**
+- `id` (path): ID del curso a publicar (número entero)
+
+**Response (200 OK):**
+```json
+{
+  "status": "Ok"
+}
+```
+
+**Posibles Errores:**
+- `500 Internal Server Error`: Error al buscar o publicar el curso
+
 ---
 
 ## 🗄️ Estructura de Base de Datos
@@ -308,6 +327,9 @@ src/main/resources/db/migration/
     <optional>true</optional>
 </dependency>
 
+<!-- SLF4J Logging (incluido en spring-boot-starter-web) -->
+<!-- Proporciona logger mediante anotación @Slf4j de Lombok -->
+
 <!-- Spring Boot Test -->
 <dependency>
     <groupId>org.springframework.boot</groupId>
@@ -353,7 +375,7 @@ HTTP 200 OK
 ```
 HTTP GET /api/courses/{id}
     ↓
-CourseController.findCourse()
+CourseController.findCourse(id)
     ↓
 FindCourseByIdUseCase.execute(id)
     ↓
@@ -376,12 +398,56 @@ HTTP 200 OK
 
 ---
 
+## 🔄 Flujo de Operaciones - Publicar Curso
+
+```
+HTTP POST /api/courses/{id}/publish
+    ↓
+CourseController.publish(id)
+    ↓
+log.info("Publish course: {}", course.name)  [Logger - Slf4j]
+    ↓
+FindCourseByIdUseCase.execute(id)
+    ↓
+CourseRepositoryAdapter.findById(id)
+    ↓
+CourseJpaRepository.findById(id)
+    ↓
+PostgreSQL (Query: SELECT * FROM courses WHERE id = ?)
+    ↓
+Course Domain Model
+    ↓
+PublishResponse (DTO - status: "Ok")
+    ↓
+HTTP 200 OK
+```
+
+---
+
 ## ✅ Testing
 
 Para ejecutar los tests:
 
 ```bash
 ./mvnw test
+```
+
+---
+
+## 📊 Logging
+
+El proyecto utiliza **SLF4J con Logback** para logging centralizado.
+
+**Configuración**: La anotación `@Slf4j` de Lombok proporciona un logger automático en las clases.
+
+**Ejemplo de uso en CourseController**:
+```java
+log.info("Publish course: {}", course.name);
+```
+
+Esto genera logs en el formato:
+```
+INFO pe.tecsup.project.lms.course_service.infrastructure.web.controller.CourseController - Publish course: Arquitectura de Software
 ```
 
 ---
@@ -456,6 +522,7 @@ Este proyecto es parte del programa de Tecsup. Todos los derechos reservados.
 
 ## 🗺️ Roadmap Futuro
 
+- [x] ✅ Agregar endpoint para publicar cursos (PublishCourseUseCase)
 - [ ] Agregar endpoint para actualizar cursos (UpdateCourseUseCase)
 - [ ] Agregar endpoint para eliminar cursos (DeleteCourseUseCase)
 - [ ] Agregar endpoints para listar todos los cursos

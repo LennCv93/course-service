@@ -1,6 +1,7 @@
 package pe.tecsup.project.lms.course_service.infrastructure.web.controller;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,10 +14,12 @@ import pe.tecsup.project.lms.course_service.application.usecases.FindCourseByIdU
 import pe.tecsup.project.lms.course_service.domain.model.Course;
 import pe.tecsup.project.lms.course_service.infrastructure.web.dto.request.CourseRequest;
 import pe.tecsup.project.lms.course_service.infrastructure.web.dto.response.CourseResponse;
+import pe.tecsup.project.lms.course_service.infrastructure.web.dto.response.PublishResponse;
 
 @RestController
 @RequestMapping("/api/courses")
 @RequiredArgsConstructor
+@Slf4j
 public class CourseController {
 
     public final CreateCourseUseCase createCourseUseCase;
@@ -50,5 +53,15 @@ public class CourseController {
                 .createdAt(course.createdAt).
                 updatedAt(course.updatedAt)
                 .build());
+    }
+
+    @PostMapping("/{id}/publish")
+    public ResponseEntity<PublishResponse> publish(@PathVariable Long id) {
+
+        Course course = findCourseByIdUseCase.execute(id);
+
+        log.info("Publish course: {}", course.name);
+
+        return ResponseEntity.ok(PublishResponse.builder().status("Ok").build());
     }
 }
