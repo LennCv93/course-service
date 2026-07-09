@@ -4,7 +4,7 @@
 
 **Course Service** es un microservicio desarrollado para el **Learning Management System (LMS)** de Tecsup. Este servicio es responsable de la gestión integral de cursos en la plataforma, implementando los principios de **Clean Architecture** para garantizar mantenibilidad, escalabilidad y testabilidad.
 
-El servicio proporciona operaciones para crear y buscar cursos, con integración a PostgreSQL y validaciones robustas en el dominio.
+El servicio proporciona operaciones para crear, buscar y listar cursos, con integración a PostgreSQL y validaciones robustas en el dominio.
 
 ---
 
@@ -12,6 +12,7 @@ El servicio proporciona operaciones para crear y buscar cursos, con integración
 
 - ✅ **Crear Cursos**: Crear nuevos cursos con validación de campos requeridos
 - ✅ **Buscar Cursos**: Obtener cursos por ID
+- ✅ **Listar Cursos**: Obtener todos los cursos disponibles
 - ✅ **Publicar Cursos**: Publicar cursos existentes
 - ✅ **Validaciones de Negocio**: Validaciones en el dominio (name, instructor, status requeridos)
 - ✅ **Clean Architecture**: Separación clara de responsabilidades (Domain, Application, Infrastructure)
@@ -51,10 +52,12 @@ src/main/java/pe/tecsup/project/lms/course_service/
 │
 ├── application/                     # Capa de Aplicación (Casos de Uso)
 │   ├── usecases/
-│   │   ├── CreateCourseUseCase.java  # Interfaz - Caso de uso crear
-│   │   └── FindCourseByIdUseCase.java # Interfaz - Caso de uso buscar
-│   ├── CreateCourseUseCaseImpl.java   # Implementación - Crear
-│   └── FindCourseByIdUseCaseImpl.java # Implementación - Buscar
+│   │   ├── CreateCourseUseCase.java       # Interfaz - Caso de uso crear
+│   │   ├── FindCourseByIdUseCase.java     # Interfaz - Caso de uso buscar
+│   │   └── GetAllCoursesUseCase.java      # Interfaz - Caso de uso listar todos
+│   ├── CreateCourseUseCaseImpl.java        # Implementación - Crear
+│   ├── FindCourseByIdUseCaseImpl.java      # Implementación - Buscar
+│   └── GetAllCoursesUseCaseImpl.java       # Implementación - Listar todos
 │
 └── infrastructure/                  # Capa de Infraestructura
     ├── config/
@@ -229,7 +232,40 @@ http://localhost:8080/api/courses
 **Posibles Errores:**
 - `500 Internal Server Error`: Error al buscar el curso
 
-### 3. Publicar Curso
+### 3. Obtener Todos los Cursos
+
+**GET** `/api/courses`
+
+**Response (200 OK):**
+```json
+{
+  "courses": [
+    {
+      "id": 1,
+      "name": "Arquitectura de Software",
+      "instructor": "Ing. Juan Pérez",
+      "status": "ACTIVE",
+      "price": 299.99,
+      "created_at": "2026-07-08T17:51:00",
+      "updated_at": "2026-07-08T17:51:00"
+    },
+    {
+      "id": 2,
+      "name": "Programación en Java",
+      "instructor": "Ing. María García",
+      "status": "ACTIVE",
+      "price": 199.99,
+      "created_at": "2026-07-08T17:52:00",
+      "updated_at": "2026-07-08T17:52:00"
+    }
+  ]
+}
+```
+
+**Posibles Errores:**
+- `500 Internal Server Error`: Error al obtener los cursos
+
+### 4. Publicar Curso
 
 **POST** `/api/courses/{id}/publish`
 
@@ -364,6 +400,34 @@ PostgreSQL (Table: courses)
 Course Domain Model
     ↓
 CourseResponse (DTO)
+    ↓
+HTTP 200 OK
+```
+
+---
+
+## 🔄 Flujo de Operaciones - Obtener Todos los Cursos
+
+```
+HTTP GET /api/courses
+    ↓
+CourseController.getCourses()
+    ↓
+GetAllCoursesUseCase.getCourses()
+    ↓
+CourseRepositoryAdapter.getCourses()
+    ↓
+CourseJpaRepository.findAll()
+    ↓
+PostgreSQL (Query: SELECT * FROM courses)
+    ↓
+List<CourseEntity>
+    ↓
+CourseMapper.toDomain() (para cada entity)
+    ↓
+List<Course>
+    ↓
+AllCoursesResponse (DTO con lista de CourseResponse)
     ↓
 HTTP 200 OK
 ```
@@ -523,9 +587,9 @@ Este proyecto es parte del programa de Tecsup. Todos los derechos reservados.
 ## 🗺️ Roadmap Futuro
 
 - [x] ✅ Agregar endpoint para publicar cursos (PublishCourseUseCase)
+- [x] ✅ Agregar endpoint para listar todos los cursos (GetAllCoursesUseCase)
 - [ ] Agregar endpoint para actualizar cursos (UpdateCourseUseCase)
 - [ ] Agregar endpoint para eliminar cursos (DeleteCourseUseCase)
-- [ ] Agregar endpoints para listar todos los cursos
 - [ ] Implementar búsqueda y filtrado avanzado
 - [ ] Agregar autenticación y autorización
 - [ ] Agregar validaciones más robustas (validar formato de email, longitud mínima)
